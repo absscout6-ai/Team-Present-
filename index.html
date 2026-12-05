@@ -27,22 +27,55 @@ button{padding:12px 14px;border:none;border-radius:10px;font-weight:bold;cursor:
 .paid{background:#dcfce7;color:#166534}.pending{background:#fee2e2;color:#991b1b}.ptp{background:#fef9c3;color:#854d0e}.visit{background:#dbeafe;color:#1e40af}
 .progress{height:10px;background:#334155;border-radius:10px;overflow:hidden;margin:8px 0}
 .progress div{height:100%;background:#22c55e}
-.hidden{display:none}
+.hidden{display:none}.lock{font-size:11px;color:#fbbf24}
+.login{max-width:420px;margin:40px auto;background:#1e293b;padding:24px;border-radius:18px}
+.login h1{font-size:22px;margin-bottom:4px}.login p{font-size:13px;color:#94a3b8;margin-bottom:16px}
+.role{display:flex;gap:8px;margin-bottom:12px}.role button{flex:1}.role button.active{background:#4f46e5}
 </style>
 </head>
 <body>
+
+<!-- LOGIN SCREEN -->
+<div id="loginScreen" class="login">
+<h1>💼 Smart Recovery Agency</h1>
+<p>Apna Role Select Karke Login Karo</p>
+<div class="role">
+<button id="roleOwner" class="active" onclick="setRole('owner')">👑 Owner</button>
+<button id="roleAgent" onclick="setRole('agent')">👨‍💼 Agent</button>
+</div>
+<div id="ownerLogin">
+<input id="ownerPinInput" type="password" placeholder="Owner PIN - Default 1234" style="width:100%;margin-bottom:10px">
+<button class="btn-blue" style="width:100%" onclick="loginOwner()">👑 Owner Login</button>
+<p style="font-size:11px;margin-top:10px">Default PIN: 1234 - Login ke baad Dashboard se badal lena</p>
+</div>
+<div id="agentLogin" class="hidden">
+<input id="agentEmail" placeholder="Agent Email - ex: ram@gmail.com" style="width:100%;margin-bottom:10px">
+<input id="agentCode" type="password" placeholder="Agent Code - Owner ne diya hoga" style="width:100%;margin-bottom:10px">
+<button class="btn-green" style="width:100%" onclick="loginAgent()">👨‍💼 Agent Login</button>
+<p style="font-size:11px;margin-top:10px">Email aur Code Owner se milega. Bhool gaye ho to Owner ko bolo.</p>
+</div>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp" class="hidden">
 <div class="top">
 <h1>💼 Smart Recovery Agency</h1>
-<p id="today">Recovery Dashboard • Agents • Collection</p>
-<button onclick="exportAll()" style="background:#fff;color:#4f46e5;margin-top:12px">⬇ Full Report Export</button>
+<p id="today">Recovery Dashboard</p>
+<p id="whoIs" style="font-size:12px;margin-top:6px;color:#fde68a"></p>
+<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+<button onclick="exportAll()" style="background:#fff;color:#4f46e5" id="exportBtn">⬇ Full Report Export</button>
+<button onclick="logout()" style="background:#ef4444;color:#fff">🚪 Logout</button>
 </div>
-<div class="tabs">
+</div>
+
+<div class="tabs" id="mainTabs">
 <button id="t1" class="active" onclick="showTab('dash')">📊 Dashboard</button>
 <button id="t2" onclick="showTab('agent')">👨‍💼 Agents</button>
 <button id="t3" onclick="showTab('attend')">📋 Attendance</button>
 <button id="t4" onclick="showTab('cases')">📁 Recovery Cases</button>
 <button id="t5" onclick="showTab('collect')">💰 Collection</button>
 </div>
+
 <div id="dash">
 <div class="cards">
 <div class="card green"><b id="todayColl">₹0</b><span>Today Collection</span></div>
@@ -50,61 +83,100 @@ button{padding:12px 14px;border:none;border-radius:10px;font-weight:bold;cursor:
 <div class="card"><b id="totalDue">₹0</b><span>Total Pending Due</span></div>
 <div class="card red"><b id="totalAgents">0</b><span>Total Agents</span></div>
 </div>
-<div class="box"><h3>🎯 Monthly Target</h3>
+<div class="box" id="targetBox"><h3>🎯 Monthly Target <span class="lock">🔒 Only Owner</span></h3>
 <p>Target: ₹<span id="targetVal">500000</span> • Achieved: ₹<span id="achVal">0</span> • <span id="targetPer">0%</span></p>
 <div class="progress"><div id="targetBar" style="width:0%"></div></div>
-<div class="row"><input id="newTarget" type="number" placeholder="New Target - ex: 1000000"><button class="btn-blue" onclick="setTarget()">Set Target</button></div>
+<div class="row ownerOnly"><input id="newTarget" type="number" placeholder="New Target - ex: 1000000"><button class="btn-blue" onclick="setTarget()">🔒 Set Target</button></div>
+<div class="row ownerOnly"><input id="oldPin" type="password" placeholder="Purana PIN"><input id="newPin" type="password" placeholder="Naya PIN"><button class="btn-gray" onclick="changePin()">PIN Badlo</button></div>
 </div>
 <div class="box"><h3>🔥 Aaj ke Top Agents</h3><div id="topAgents"></div></div>
 <div class="box"><h3>⚡ Aaj ki Activity</h3><div id="todayActivity"></div></div>
 </div>
+
 <div id="agent" class="hidden">
-<div class="box"><h3>➕ Add Agent</h3>
-<div class="row"><input id="agName" placeholder="Agent Name"><input id="agPhone" placeholder="Mobile No"><input id="agArea" placeholder="Area - ex: Firozabad"></div>
-<div class="row"><button class="btn-blue" onclick="addAgent()">Add Agent</button></div>
+<div class="box"><h3>➕ Add Agent <span class="lock">🔒 Only Owner</span></h3>
+<div class="row ownerOnly"><input id="agName" placeholder="Agent Name"><input id="agPhone" placeholder="Mobile No"></div>
+<div class="row ownerOnly"><input id="agEmail" placeholder="Agent Email - login ke liye"><input id="agCode" placeholder="Agent Code - ex: 1111"><input id="agArea" placeholder="Area - ex: Firozabad"></div>
+<div class="row ownerOnly"><button class="btn-blue" onclick="addAgent()">Add Agent</button></div>
+<p class="ownerOnly" style="font-size:11px;color:#94a3b8">Agent ko uska Email + Code bata dena, usi se wo login karega.</p>
 <div id="agentList"></div></div>
 </div>
+
 <div id="attend" class="hidden">
-<div class="box"><h3>📋 Aaj ki Agent Attendance - Present System</h3>
+<div class="box"><h3>📋 Attendance</h3>
 <p style="font-size:12px;color:#94a3b8;margin-bottom:10px">Date: <input type="date" id="attDate" onchange="renderAttend()" style="flex:none;width:150px"> • Office Time: 10:00 AM</p>
-<div class="row"><button class="btn-green" onclick="punchAllPresent()">✅ Sabko Present Karo</button><button class="btn-blue" onclick="showPresentOnly()">👀 Sirf Present Dekho</button></div>
+<div id="agentSelfBox" class="hidden" style="background:#0f172a;padding:14px;border-radius:12px;margin-bottom:10px">
+<b id="agentSelfName"></b><br><small id="agentSelfStatus" style="color:#94a3b8"></small><br>
+<button class="btn-green" style="margin-top:10px" onclick="agentMarkSelfPresent()">✅ Meri Present Lagao</button>
+</div>
+<div class="row ownerOnly"><button class="btn-green" onclick="punchAllPresent()">✅ Sabko Present Karo</button><button class="btn-blue" onclick="showPresentOnly()">👀 Sirf Present Dekho</button></div>
 <div id="attendList"></div>
-<button class="btn-green" onclick="saveAttend()" style="width:100%;margin-top:10px">💾 Save Attendance</button>
+<button class="btn-green ownerOnly" onclick="saveAttend()" style="width:100%;margin-top:10px">💾 Save Attendance</button>
 <div id="presentSummary" style="margin-top:12px"></div>
 </div>
 </div>
+
 <div id="cases" class="hidden">
-<div class="box"><h3>📁 New Recovery Case Add Karo</h3>
-<div class="row"><input id="cName" placeholder="Customer Name"><input id="cPhone" placeholder="Customer Mobile"><input id="cLoan" placeholder="Loan ID / Acc No"></div>
-<div class="row"><input id="cAmt" type="number" placeholder="Total Due Amount ₹"><input id="cEmi" type="number" placeholder="EMI Amount ₹"><select id="cAgent"><option>Agent Select Karo</option></select></div>
-<div class="row"><input id="cAddr" placeholder="Address / Area"><select id="cStatus"><option>Pending</option><option>Promise to Pay</option><option>Paid</option><option>Not Reachable</option><option>Dispute</option></select></div>
-<button class="btn-blue" onclick="addCase()" style="width:100%">Add Case</button>
+<div class="box"><h3>📁 New Recovery Case <span class="lock">🔒 Only Owner</span></h3>
+<div class="row ownerOnly"><input id="cName" placeholder="Customer Name"><input id="cPhone" placeholder="Customer Mobile"><input id="cLoan" placeholder="Loan ID / Acc No"></div>
+<div class="row ownerOnly"><input id="cAmt" type="number" placeholder="Total Due Amount ₹"><input id="cEmi" type="number" placeholder="EMI Amount ₹"><select id="cAgent"><option>Agent Select Karo</option></select></div>
+<div class="row ownerOnly"><input id="cAddr" placeholder="Address / Area"><select id="cStatus"><option>Pending</option><option>Promise to Pay</option><option>Paid</option><option>Not Reachable</option><option>Dispute</option></select></div>
+<button class="btn-blue ownerOnly" onclick="addCase()" style="width:100%">Add Case</button>
 <div style="margin-top:12px"><input id="caseSearch" placeholder="🔍 Search Customer / Loan ID / Agent..." oninput="renderCases()" style="width:100%"></div>
 <div id="caseList" style="margin-top:10px"></div></div>
 </div>
+
 <div id="collect" class="hidden">
-<div class="box"><h3>💰 Aaj ki Collection Entry</h3>
-<div class="row"><select id="colCase"><option>Case Select Karo</option></select><input id="colAmt" type="number" placeholder="Collected Amount ₹"></div>
-<div class="row"><select id="colMode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option></select><input id="colRemark" placeholder="Remark - ex: Part payment"></div>
-<button class="btn-green" onclick="addCollection()" style="width:100%">✅ Collection Add Karo</button>
+<div class="box"><h3>💰 Collection Entry <span class="lock">🔒 Only Owner</span></h3>
+<div class="row ownerOnly"><select id="colCase"><option>Case Select Karo</option></select><input id="colAmt" type="number" placeholder="Collected Amount ₹"></div>
+<div class="row ownerOnly"><select id="colMode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option></select><input id="colRemark" placeholder="Remark - ex: Part payment"></div>
+<button class="btn-green ownerOnly" onclick="addCollection()" style="width:100%">✅ Collection Add Karo</button>
 <div id="collectList" style="margin-top:12px"></div></div>
 </div>
+</div>
+
 <script>
 let agents=JSON.parse(localStorage.getItem('rec_agents')||'[]');
 let cases=JSON.parse(localStorage.getItem('rec_cases')||'[]');
 let collects=JSON.parse(localStorage.getItem('rec_collects')||'[]');
 let attend=JSON.parse(localStorage.getItem('rec_attend')||'{}');
 let target=parseInt(localStorage.getItem('rec_target')||'500000');
+let ownerPin=localStorage.getItem('rec_owner_pin')||'1234';
 let tempAtt={}; let tempTime={};
-function showTab(t){ ['dash','agent','attend','cases','collect'].forEach(x=>{ document.getElementById(x).classList.add('hidden'); }); document.getElementById(t).classList.remove('hidden'); ['t1','t2','t3','t4','t5'].forEach(id=>document.getElementById(id).classList.remove('active')); document.getElementById('t'+({dash:1,agent:2,attend:3,cases:4,collect:5}[t])).classList.add('active'); renderAll(); }
-function addAgent(){ let n=document.getElementById('agName').value.trim(), p=document.getElementById('agPhone').value.trim(), a=document.getElementById('agArea').value.trim(); if(!n){alert('Agent ka naam likho');return;} agents.push({name:n,phone:p,area:a}); localStorage.setItem('rec_agents',JSON.stringify(agents)); document.getElementById('agName').value=''; document.getElementById('agPhone').value=''; document.getElementById('agArea').value=''; renderAll(); }
-function addCase(){ let n=document.getElementById('cName').value.trim(), ph=document.getElementById('cPhone').value.trim(), loan=document.getElementById('cLoan').value.trim(), amt=parseInt(document.getElementById('cAmt').value||0), emi=parseInt(document.getElementById('cEmi').value||0), ag=document.getElementById('cAgent').value, addr=document.getElementById('cAddr').value, st=document.getElementById('cStatus').value; if(!n||!amt){alert('Customer Name aur Amount bharo');return;} cases.push({id:Date.now(),name:n,phone:ph,loan,amt,emi,agent:ag,addr,status:st,paid:0}); localStorage.setItem('rec_cases',JSON.stringify(cases)); renderAll(); alert('Case Add Ho Gaya ✅'); }
-function addCollection(){ let cid=document.getElementById('colCase').value, amt=parseInt(document.getElementById('colAmt').value||0), mode=document.getElementById('colMode').value, rem=document.getElementById('colRemark').value; if(!cid||!amt){alert('Case aur Amount select karo');return;} let c=cases.find(x=>x.id==cid); if(!c) return; collects.push({caseId:cid,customer:c.name,agent:c.agent,amt,mode,remark:rem,date:new Date().toISOString().slice(0,10),time:new Date().toLocaleTimeString()}); c.paid+=amt; if(c.paid>=c.amt) c.status='Paid'; localStorage.setItem('rec_collects',JSON.stringify(collects)); localStorage.setItem('rec_cases',JSON.stringify(cases)); document.getElementById('colAmt').value=''; renderAll(); alert('Collection Save ✅ ₹'+amt); }
-function setTarget(){ let v=parseInt(document.getElementById('newTarget').value||0); if(v){ target=v; localStorage.setItem('rec_target',v); renderAll(); } }
-function saveAttend(){ let d=document.getElementById('attDate').value; if(!attend[d]) attend[d]={}; agents.forEach(a=>{ attend[d][a.name]=tempAtt[a.name]||attend[d][a.name]||'Present'; }); localStorage.setItem('rec_attend',JSON.stringify(attend)); tempAtt={}; alert('Attendance Save ✅'); }
-function punchAllPresent(){ agents.forEach(a=>{ tempAtt[a.name]='Present'; tempTime[a.name]=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}); }); renderAttend(); }
+let currentRole=localStorage.getItem('rec_role')||'';
+let currentAgent=JSON.parse(localStorage.getItem('rec_current_agent')||'null');
+let loginRole='owner';
+
+function setRole(r){ loginRole=r; document.getElementById('roleOwner').classList.toggle('active',r==='owner'); document.getElementById('roleAgent').classList.toggle('active',r==='agent'); document.getElementById('ownerLogin').classList.toggle('hidden',r!=='owner'); document.getElementById('agentLogin').classList.toggle('hidden',r!=='agent'); }
+function loginOwner(){ let p=document.getElementById('ownerPinInput').value; if(p!==ownerPin){ alert('❌ Galat Owner PIN'); return; } currentRole='owner'; currentAgent=null; localStorage.setItem('rec_role','owner'); localStorage.removeItem('rec_current_agent'); showApp(); }
+function loginAgent(){ let email=document.getElementById('agentEmail').value.trim().toLowerCase(); let code=document.getElementById('agentCode').value.trim(); let a=agents.find(x=>(x.email||'').toLowerCase()===email && String(x.code)===String(code)); if(!a){ alert('❌ Email ya Code galat hai. Owner se pucho.'); return; } currentRole='agent'; currentAgent=a; localStorage.setItem('rec_role','agent'); localStorage.setItem('rec_current_agent',JSON.stringify(a)); showApp(); }
+function logout(){ localStorage.removeItem('rec_role'); localStorage.removeItem('rec_current_agent'); currentRole=''; currentAgent=null; document.getElementById('loginScreen').classList.remove('hidden'); document.getElementById('mainApp').classList.add('hidden'); }
+function showApp(){
+ document.getElementById('loginScreen').classList.add('hidden'); document.getElementById('mainApp').classList.remove('hidden');
+ let isOwner=currentRole==='owner';
+ document.getElementById('whoIs').innerText=isOwner?'👑 Logged in as OWNER - Sab kuch kar sakte ho':'👨‍💼 Logged in as AGENT - '+currentAgent.name+' - Sirf Dekh sakte ho + Present laga sakte ho';
+ document.querySelectorAll('.ownerOnly').forEach(e=>{ e.style.display=isOwner?'':'none'; });
+ document.getElementById('exportBtn').style.display=isOwner?'':'none';
+ // Agent ko sirf Dashboard + Attendance dikhega
+ document.getElementById('t2').style.display=isOwner?'':'none';
+ document.getElementById('t4').style.display=isOwner?'':'none';
+ document.getElementById('t5').style.display=isOwner?'':'none';
+ document.getElementById('targetBox').querySelectorAll('.ownerOnly').forEach(e=>e.style.display=isOwner?'':'none');
+ document.getElementById('agentSelfBox').classList.toggle('hidden',isOwner);
+ if(!isOwner){ showTab('dash'); }
+ renderAll();
+}
+function showTab(t){ if(currentRole==='agent' && ['agent','cases','collect'].includes(t)){ alert('⛔ Agent ko ye allowed nahi hai. Sirf Dashboard + Attendance dekh sakte ho.'); return; } ['dash','agent','attend','cases','collect'].forEach(x=>{ document.getElementById(x).classList.add('hidden'); }); document.getElementById(t).classList.remove('hidden'); ['t1','t2','t3','t4','t5'].forEach(id=>document.getElementById(id).classList.remove('active')); document.getElementById('t'+({dash:1,agent:2,attend:3,cases:4,collect:5}[t])).classList.add('active'); renderAll(); }
+function addAgent(){ if(currentRole!=='owner'){ alert('⛔ Only Owner'); return; } let n=document.getElementById('agName').value.trim(), p=document.getElementById('agPhone').value.trim(), em=document.getElementById('agEmail').value.trim().toLowerCase(), cd=document.getElementById('agCode').value.trim(), a=document.getElementById('agArea').value.trim(); if(!n||!em||!cd){alert('Name + Email + Agent Code teeno bharo');return;} agents.push({name:n,phone:p,email:em,code:cd,area:a}); localStorage.setItem('rec_agents',JSON.stringify(agents)); document.getElementById('agName').value=''; document.getElementById('agPhone').value=''; document.getElementById('agEmail').value=''; document.getElementById('agCode').value=''; document.getElementById('agArea').value=''; renderAll(); alert('Agent Add ✅\nEmail: '+em+'\nCode: '+cd+'\nYe agent ko bhej do'); }
+function addCase(){ if(currentRole!=='owner') return; let n=document.getElementById('cName').value.trim(), ph=document.getElementById('cPhone').value.trim(), loan=document.getElementById('cLoan').value.trim(), amt=parseInt(document.getElementById('cAmt').value||0), emi=parseInt(document.getElementById('cEmi').value||0), ag=document.getElementById('cAgent').value, addr=document.getElementById('cAddr').value, st=document.getElementById('cStatus').value; if(!n||!amt){alert('Customer Name aur Amount bharo');return;} cases.push({id:Date.now(),name:n,phone:ph,loan,amt,emi,agent:ag,addr,status:st,paid:0}); localStorage.setItem('rec_cases',JSON.stringify(cases)); renderAll(); alert('Case Add Ho Gaya ✅'); }
+function addCollection(){ if(currentRole!=='owner') return; let cid=document.getElementById('colCase').value, amt=parseInt(document.getElementById('colAmt').value||0), mode=document.getElementById('colMode').value, rem=document.getElementById('colRemark').value; if(!cid||!amt){alert('Case aur Amount select karo');return;} let c=cases.find(x=>x.id==cid); if(!c) return; collects.push({caseId:cid,customer:c.name,agent:c.agent,amt,mode,remark:rem,date:new Date().toISOString().slice(0,10),time:new Date().toLocaleTimeString()}); c.paid+=amt; if(c.paid>=c.amt) c.status='Paid'; localStorage.setItem('rec_collects',JSON.stringify(collects)); localStorage.setItem('rec_cases',JSON.stringify(cases)); document.getElementById('colAmt').value=''; renderAll(); alert('Collection Save ✅ ₹'+amt); }
+function setTarget(){ if(currentRole!=='owner') return; let v=parseInt(document.getElementById('newTarget').value||0); if(!v){ alert('Pehle New Target likho'); return; } target=v; localStorage.setItem('rec_target',v); renderAll(); alert('✅ Target Update: ₹'+v.toLocaleString('en-IN')); }
+function changePin(){ if(currentRole!=='owner') return; let oldP=document.getElementById('oldPin').value; let newP=document.getElementById('newPin').value; if(oldP!==ownerPin){ alert('❌ Purana PIN galat hai'); return; } if(!newP||newP.length<4){ alert('Naya PIN kam se kam 4 digit ka rakho'); return; } ownerPin=newP; localStorage.setItem('rec_owner_pin',newP); document.getElementById('oldPin').value=''; document.getElementById('newPin').value=''; alert('✅ PIN Badal Gaya!'); }
+function saveAttend(){ if(currentRole!=='owner') return; let d=document.getElementById('attDate').value; if(!attend[d]) attend[d]={}; agents.forEach(a=>{ attend[d][a.name]=tempAtt[a.name]||attend[d][a.name]||'Present'; }); localStorage.setItem('rec_attend',JSON.stringify(attend)); tempAtt={}; alert('Attendance Save ✅'); }
+function punchAllPresent(){ if(currentRole!=='owner') return; agents.forEach(a=>{ tempAtt[a.name]='Present'; tempTime[a.name]=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}); }); renderAttend(); }
 function showPresentOnly(){ let d=document.getElementById('attDate').value; let list=agents.filter(a=>(tempAtt[a.name]||(attend[d]&&attend[d][a.name]))==='Present'); alert('Aaj Present: '+list.length+'\n'+list.map(a=>a.name).join(', ')); }
-function markPresent(name){ let now=new Date(); tempAtt[name]='Present'; tempTime[name]=now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}); if(now.getHours()>10||(now.getHours()===10&&now.getMinutes()>15)){ if(confirm(name+' 10:15 ke baad aaya hai. Late mark kar du?')) tempAtt[name]='Late'; } renderAttend(); }
+function markPresent(name){ if(currentRole!=='owner') return; let now=new Date(); tempAtt[name]='Present'; tempTime[name]=now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}); if(now.getHours()>10||(now.getHours()===10&&now.getMinutes()>15)){ if(confirm(name+' 10:15 ke baad aaya hai. Late mark kar du?')) tempAtt[name]='Late'; } renderAttend(); }
+function agentMarkSelfPresent(){ if(currentRole!=='agent'||!currentAgent) return; let d=document.getElementById('attDate').value||new Date().toISOString().slice(0,10); if(!attend[d]) attend[d]={}; let now=new Date(); let status='Present'; if(now.getHours()>10||(now.getHours()===10&&now.getMinutes()>15)){ status='Late'; } attend[d][currentAgent.name]=status; tempTime[currentAgent.name]=now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}); localStorage.setItem('rec_attend',JSON.stringify(attend)); renderAttend(); alert('✅ Teri Present Lag Gayi - '+status+' - '+tempTime[currentAgent.name]); }
 function renderAll(){
  let today=new Date().toISOString().slice(0,10); let month=today.slice(0,7);
  let tColl=collects.filter(c=>c.date===today).reduce((s,c)=>s+c.amt,0);
@@ -118,7 +190,7 @@ function renderAll(){
  document.getElementById('achVal').innerText=mColl.toLocaleString('en-IN');
  let per=target?Math.min(100,Math.round(mColl/target*100)):0; document.getElementById('targetPer').innerText=per+'%'; document.getElementById('targetBar').style.width=per+'%';
  document.getElementById('today').innerText=new Date().toDateString()+' • '+agents.length+' Agents • '+cases.length+' Active Cases';
- document.getElementById('agentList').innerHTML=agents.map(a=>{ let coll=collects.filter(c=>c.agent===a.name).reduce((s,c)=>s+c.amt,0); return `<div class="item"><div><b>${a.name}</b><br><small>${a.phone} • ${a.area}</small></div><div style="text-align:right"><b style="color:#22c55e">₹${coll.toLocaleString('en-IN')}</b><br><small>Total Collection</small></div></div>`}).join('')||'<p style="color:#94a3b8">Koi agent nahi hai</p>';
+ document.getElementById('agentList').innerHTML=agents.map(a=>{ let coll=collects.filter(c=>c.agent===a.name).reduce((s,c)=>s+c.amt,0); return `<div class="item"><div><b>${a.name}</b><br><small>${a.phone} • ${a.email||''} • ${a.area}<br>Login Code: ${currentRole==='owner'?a.code:'****'}</small></div><div style="text-align:right"><b style="color:#22c55e">₹${coll.toLocaleString('en-IN')}</b><br><small>Total Collection</small></div></div>`}).join('')||'<p style="color:#94a3b8">Koi agent nahi hai</p>';
  renderAttend();
  document.getElementById('cAgent').innerHTML='<option>Agent Select Karo</option>'+agents.map(a=>`<option>${a.name}</option>`).join('');
  document.getElementById('colCase').innerHTML='<option value="">Case Select Karo</option>'+cases.map(c=>`<option value="${c.id}">${c.name} - ₹${(c.amt-c.paid).toLocaleString('en-IN')} Pending - ${c.loan}</option>`).join('');
@@ -128,10 +200,20 @@ function renderAll(){
  document.getElementById('topAgents').innerHTML=Object.entries(map).sort((a,b)=>b[1]-a[1]).map(([n,amt])=>`<div class="item"><b>${n}</b><b style="color:#22c55e">₹${amt.toLocaleString('en-IN')}</b></div>`).join('')||'<p style="color:#94a3b8">Aaj abhi koi collection nahi</p>';
  document.getElementById('todayActivity').innerHTML=collects.filter(c=>c.date===today).slice().reverse().map(c=>`<div class="item"><div><b>${c.customer}</b><br><small>${c.agent} ne collect kiya • ${c.time}</small></div><b>₹${c.amt.toLocaleString('en-IN')}</b></div>`).join('')||'<p style="color:#94a3b8">Aaj koi activity nahi</p>';
 }
-function renderAttend(){ let d=document.getElementById('attDate').value||new Date().toISOString().slice(0,10); document.getElementById('attDate').value=d; let list=document.getElementById('attendList'); let pc=0,ac=0,fc=0; list.innerHTML=agents.map(a=>{ let cur=tempAtt[a.name]||(attend[d]&&attend[d][a.name])||''; let tm=tempTime[a.name]||''; if(cur==='Present') pc++; if(cur==='Absent') ac++; if(cur==='On Field') fc++; return `<div class="item"><div><b>${a.name}</b><br><small>${a.area} ${tm?'• ⏰ '+tm:''}</small></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="${cur==='Present'?'btn-green':'btn-gray'}" onclick="markPresent('${a.name}')">✅ Present</button><button class="${cur==='Absent'?'btn-red':'btn-gray'}" onclick="tempAtt['${a.name}']='Absent';renderAttend()">❌ Absent</button><button class="${cur==='On Field'?'btn-blue':'btn-gray'}" onclick="tempAtt['${a.name}']='On Field';tempTime['${a.name}']=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});renderAttend()">🚶 On Field</button></div></div>`}).join('')||'Pehle Agent add karo'; document.getElementById('presentSummary').innerHTML=`<p style="font-size:13px">✅ Present: <b style="color:#22c55e">${pc}</b> • ❌ Absent: <b style="color:#ef4444">${ac}</b> • 🚶 On Field: <b style="color:#60a5fa">${fc}</b></p>`; }
+function renderAttend(){ let d=document.getElementById('attDate').value||new Date().toISOString().slice(0,10); document.getElementById('attDate').value=d; let list=document.getElementById('attendList'); let pc=0,ac=0,fc=0;
+ if(currentRole==='agent' && currentAgent){
+   let cur=attend[d]&&attend[d][currentAgent.name]||''; let tm=tempTime[currentAgent.name]||'';
+   document.getElementById('agentSelfName').innerText=currentAgent.name+' - '+currentAgent.area;
+   document.getElementById('agentSelfStatus').innerText=cur?('Aaj ki Status: '+cur+(tm?' • '+tm:'')):'Aaj abhi Present nahi lagi';
+   list.innerHTML=`<div class="item"><div><b>${currentAgent.name}</b><br><small>${currentAgent.area} ${cur?'• '+cur:''}</small></div><b style="color:#22c55e">${cur||'Not Marked'}</b></div>`;
+   document.getElementById('presentSummary').innerHTML='';
+   return;
+ }
+ list.innerHTML=agents.map(a=>{ let cur=tempAtt[a.name]||(attend[d]&&attend[d][a.name])||''; let tm=tempTime[a.name]||''; if(cur==='Present') pc++; if(cur==='Absent') ac++; if(cur==='On Field') fc++; return `<div class="item"><div><b>${a.name}</b><br><small>${a.area} ${tm?'• ⏰ '+tm:''}</small></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="${cur==='Present'?'btn-green':'btn-gray'}" onclick="markPresent('${a.name}')">✅ Present</button><button class="${cur==='Absent'?'btn-red':'btn-gray'}" onclick="tempAtt['${a.name}']='Absent';renderAttend()">❌ Absent</button><button class="${cur==='On Field'?'btn-blue':'btn-gray'}" onclick="tempAtt['${a.name}']='On Field';tempTime['${a.name}']=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});renderAttend()">🚶 On Field</button></div></div>`}).join('')||'Pehle Agent add karo'; document.getElementById('presentSummary').innerHTML=`<p style="font-size:13px">✅ Present: <b style="color:#22c55e">${pc}</b> • ❌ Absent: <b style="color:#ef4444">${ac}</b> • 🚶 On Field: <b style="color:#60a5fa">${fc}</b></p>`; }
 function renderCases(){ let q=(document.getElementById('caseSearch').value||'').toLowerCase(); let list=document.getElementById('caseList'); list.innerHTML=cases.filter(c=>c.name.toLowerCase().includes(q)||c.loan.toLowerCase().includes(q)||c.agent.toLowerCase().includes(q)).map(c=>{ let bal=c.amt-c.paid; let cls=c.status==='Paid'?'paid':c.status==='Promise to Pay'?'ptp':c.status==='Pending'?'pending':'visit'; return `<div class="item"><div><b>${c.name} - ${c.loan}</b><br><small>${c.phone} • ${c.addr} • Agent: ${c.agent}<br>Due: ₹${c.amt.toLocaleString('en-IN')} • Paid: ₹${c.paid.toLocaleString('en-IN')} • <b style="color:#ef4444">Balance: ₹${bal.toLocaleString('en-IN')}</b></small><br><span class="badge ${cls}">${c.status}</span></div><div style="display:flex;flex-direction:column;gap:6px"><a href="tel:${c.phone}"><button class="btn-blue">📞 Call</button></a><a href="https://wa.me/91${c.phone}" target="_blank"><button class="btn-green">WhatsApp</button></a></div></div>`}).join('')||'<p style="color:#94a3b8">Koi case nahi hai</p>'; }
-function exportAll(){ let csv='Customer,Loan,Agent,Total Due,Paid,Balance,Status,Date,Collection,Mode\n'; cases.forEach(c=>{ csv+=`${c.name},${c.loan},${c.agent},${c.amt},${c.paid},${c.amt-c.paid},${c.status},,\n`; }); collects.forEach(c=>{ csv+=`${c.customer},,${c.agent},,, ,Collection,${c.date},${c.amt},${c.mode}\n`; }); let a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='recovery-report.csv'; a.click(); }
-document.getElementById('attDate').value=new Date().toISOString().slice(0,10); renderAll();
+function exportAll(){ if(currentRole!=='owner'){ alert('⛔ Only Owner'); return; } let csv='Customer,Loan,Agent,Total Due,Paid,Balance,Status,Date,Collection,Mode\n'; cases.forEach(c=>{ csv+=`${c.name},${c.loan},${c.agent},${c.amt},${c.paid},${c.amt-c.paid},${c.status},,\n`; }); collects.forEach(c=>{ csv+=`${c.customer},,${c.agent},,, ,Collection,${c.date},${c.amt},${c.mode}\n`; }); let a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='recovery-report.csv'; a.click(); }
+document.getElementById('attDate').value=new Date().toISOString().slice(0,10);
+if(currentRole){ showApp(); } else { renderAll(); }
 </script>
 </body>
 </html>
